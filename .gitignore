@@ -1,0 +1,31 @@
+# Build trees
+/build/
+/out/
+/cmake-build-*/
+
+# CMake leftovers from an in-source configure
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CMakeUserPresets.json
+compile_commands.json
+
+# Compiled objects
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+*.dll
+*.so
+*.dylib
+
+# OS and local editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vs/
+*.user
+
+# Personal Claude settings for this clone
+.claude/settings.local.json

@@ -1,0 +1,21 @@
+---
+description: Zombie Rush layout, ownership, and build conventions
+alwaysApply: true
+---
+
+# Zombie Rush
+
+C++17, Allegro 5, CMake. `docs/` is the source of truth. Read it before changing shared code.
+
+- `include/` is shared (`Vector2`, `Config`). Both developers review changes.
+- `src/player/` is Developer A. `src/zombies/` and `src/progression/` are Developer B.
+- `src/game/` is integration. Pair on it; do not both edit it at once.
+- Positions are pixels. `dt` is seconds. The game loop owns Allegro events.
+- `Game` owns live zombies and bullets. Circle collisions. No per-object `new`/`delete`.
+- Do not rename a public method another module uses without updating `docs/ARCHITECTURE.md` first.
+
+```bash
+cmake -S . -B build && cmake --build build && ./build/zombie_rush
+```
+
+Whatever skill you add in `.claude`, add it in `.cursor`, and vice versa.

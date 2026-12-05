@@ -54,11 +54,11 @@ These values are starting points for playtesting, not hard requirements.
 
 ## Documentation
 
-- [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md) — ownership and handoffs
-- [ARCHITECTURE.md](ARCHITECTURE.md) — shared interfaces and integration contract
-- [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) — milestones and definition of done
-- [SETUP_AND_WORKFLOW.md](SETUP_AND_WORKFLOW.md) — repository setup and Git practices
+- [docs/TEAM_RESPONSIBILITIES.md](docs/TEAM_RESPONSIBILITIES.md) — ownership and handoffs
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — shared interfaces and integration contract
+- [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) — milestones and definition of done
+- [docs/SETUP_AND_WORKFLOW.md](docs/SETUP_AND_WORKFLOW.md) — repository setup and Git practices
 
 ## AI use
 
-AI tools may be used to explain Allegro, debug problems, and review code. Keep a record of significant prompts and what was accepted or modified in [AI_USAGE_LOG.md](AI_USAGE_LOG.md) for the course disclosure.
+AI tools may be used to explain Allegro, debug problems, and review code. Keep a record of significant prompts and what was accepted or modified in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md) for the course disclosure.
