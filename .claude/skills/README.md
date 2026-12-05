@@ -6,3 +6,11 @@ Each skill is a folder named after the skill, with a `SKILL.md` inside. Copy tha
 
 - `.claude/skills/<skill-name>/SKILL.md`
 - `.cursor/skills/<skill-name>/SKILL.md`
+
+Current skills:
+
+- `cpp-game-development`
+- `allegro-5-development`
+- `game-architecture`
+- `debugging-and-build`
+- `gameplay-testing`
