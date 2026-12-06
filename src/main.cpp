@@ -2,7 +2,7 @@
 
 #include "GameConfig.h"
 
-int main() {
+extern "C" int main(int, char**) {
     if (!al_init()) {
         return 1;
     }
