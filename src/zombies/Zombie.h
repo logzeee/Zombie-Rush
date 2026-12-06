@@ -7,7 +7,7 @@
 
 class Zombie {
 public:
-    explicit Zombie(Vector2 spawn);
+    Zombie(Vector2 spawn, float speed);
 
     void update(float dt, Vector2 target);
     Vector2 getPosition() const;
@@ -20,7 +20,8 @@ public:
 private:
     Vector2 position{};
     int health = ZombieTuning::Health;
+    float speed = ZombieTuning::Speed;
     bool dead = false;
 };
 
-std::vector<Zombie> spawnWave(int count);
+std::vector<Zombie> spawnWave(int count, float speed);

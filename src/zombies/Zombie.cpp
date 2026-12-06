@@ -8,7 +8,8 @@
 #include "GameConfig.h"
 #include "zombies/ZombieTuning.h"
 
-Zombie::Zombie(Vector2 spawn) : position(spawn), health(ZombieTuning::Health) {}
+Zombie::Zombie(Vector2 spawn, float speed)
+    : position(spawn), health(ZombieTuning::Health), speed(speed > 0.0f ? speed : ZombieTuning::Speed) {}
 
 void Zombie::update(float dt, Vector2 target) {
     if (dead) {
@@ -20,7 +21,7 @@ void Zombie::update(float dt, Vector2 target) {
     float distance = std::sqrt(dx * dx + dy * dy);
     float travel = distance - ZombieTuning::StopDistance;
     if (travel > 0.0f && distance > 0.0f) {
-        float step = ZombieTuning::Speed * dt;
+        float step = speed * dt;
         if (step > travel) {
             step = travel;
         }
@@ -74,7 +75,7 @@ void Zombie::draw() const {
     al_draw_filled_circle(position.x, position.y, ZombieTuning::Radius, al_map_rgb(36, 140, 72));
 }
 
-std::vector<Zombie> spawnWave(int count) {
+std::vector<Zombie> spawnWave(int count, float speed) {
     std::vector<Zombie> spawned;
     if (count <= 0) {
         return spawned;
@@ -103,7 +104,7 @@ std::vector<Zombie> spawnWave(int count) {
             float alongLeft = distance - innerWidth - innerHeight - innerWidth;
             position = {left, bottom - alongLeft};
         }
-        spawned.emplace_back(position);
+        spawned.emplace_back(position, speed);
     }
     return spawned;
 }

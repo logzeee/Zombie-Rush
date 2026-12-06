@@ -6,6 +6,7 @@ public:
     bool allWavesComplete() const;
     bool waveActive() const;
     int zombieCountForCurrentWave() const;
+    float speedForCurrentWave() const;
 
     void start();
     void onWaveCleared();

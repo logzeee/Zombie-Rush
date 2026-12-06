@@ -22,7 +22,7 @@
 namespace {
 
 constexpr float FrameTime = 1.0f / static_cast<float>(Config::TargetFPS);
-constexpr float TextScale = 3.0f;
+constexpr float TextScale = 4.0f;
 
 enum class SceneState {
     Menu,
@@ -75,7 +75,7 @@ void startRun(Player& player, std::vector<Bullet>& bullets, std::vector<Zombie>&
     score.reset();
     waves.reset();
     waves.start();
-    zombies = spawnWave(waves.zombieCountForCurrentWave());
+    zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave());
     state = SceneState::Playing;
 }
 
@@ -103,9 +103,7 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
             al_get_keyboard_state(&keyboard);
             updateEdge(enter, al_key_down(&keyboard, ALLEGRO_KEY_ENTER));
 
-            if (enter.pressed && state == SceneState::Menu) {
-                startRun(player, bullets, zombies, waves, score, state);
-            } else if (enter.pressed && (state == SceneState::GameOver || state == SceneState::Victory)) {
+            if (enter.pressed) {
                 startRun(player, bullets, zombies, waves, score, state);
             }
 
@@ -173,7 +171,7 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                     if (waves.allWavesComplete()) {
                         state = SceneState::Victory;
                     } else {
-                        zombies = spawnWave(waves.zombieCountForCurrentWave());
+                        zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave());
                     }
                 }
             }
@@ -186,8 +184,10 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
             float centerX = static_cast<float>(Config::ScreenWidth) * 0.5f;
 
             if (state == SceneState::Menu) {
-                drawLabel(font, "Zombie Rush", centerX, 280.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, "Enter to start", centerX, 340.0f, text, ALLEGRO_ALIGN_CENTRE);
+                drawLabel(font, "Zombie Rush", centerX, 200.0f, text, ALLEGRO_ALIGN_CENTRE);
+                drawLabel(font, "WASD to move", centerX, 270.0f, text, ALLEGRO_ALIGN_CENTRE);
+                drawLabel(font, "Mouse aims, click shoots", centerX, 322.0f, text, ALLEGRO_ALIGN_CENTRE);
+                drawLabel(font, "Enter to start", centerX, 390.0f, text, ALLEGRO_ALIGN_CENTRE);
             } else if (state == SceneState::Playing) {
                 al_draw_rectangle(1.0f, 1.0f, static_cast<float>(Config::ScreenWidth) - 1.0f,
                                   static_cast<float>(Config::ScreenHeight) - 1.0f, al_map_rgb(70, 78, 88), 2.0f);
@@ -204,7 +204,7 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                 std::snprintf(waveLine, sizeof(waveLine), "Wave %d/%d", waves.currentWave(), Config::WaveCount);
                 std::snprintf(scoreLine, sizeof(scoreLine), "Score %d", score.total());
                 drawLabel(font, waveLine, 240.0f, 16.0f, text, ALLEGRO_ALIGN_LEFT);
-                drawLabel(font, scoreLine, 240.0f, 48.0f, text, ALLEGRO_ALIGN_LEFT);
+                drawLabel(font, scoreLine, 240.0f, 56.0f, text, ALLEGRO_ALIGN_LEFT);
             } else if (state == SceneState::Victory) {
                 char scoreLine[64];
                 std::snprintf(scoreLine, sizeof(scoreLine), "Score %d", score.total());

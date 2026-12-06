@@ -22,6 +22,13 @@ int WaveManager::zombieCountForCurrentWave() const {
     return WaveTuning::Counts[wave];
 }
 
+float WaveManager::speedForCurrentWave() const {
+    if (wave < 1 || wave > Config::WaveCount) {
+        return 0.0f;
+    }
+    return WaveTuning::Speeds[wave];
+}
+
 void WaveManager::start() {
     wave = 1;
     active = true;
