@@ -9,6 +9,7 @@ public:
     Player();
 
     void update(float dt, const InputState& input);
+    void reset();
     Vector2 getPosition() const;
     float getRadius() const;
     int getHealth() const;

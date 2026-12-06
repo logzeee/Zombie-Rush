@@ -18,10 +18,20 @@ endif()
 
 add_executable(zombie_rush
     src/main.cpp
+    src/game/Game.cpp
+    src/player/Player.cpp
+    src/player/Bullet.cpp
+    src/zombies/Zombie.cpp
+    src/progression/WaveManager.cpp
+    src/progression/Score.cpp
 )
 
-target_include_directories(zombie_rush PRIVATE include)
-target_link_libraries(zombie_rush PRIVATE PkgConfig::ALLEGRO5)
+target_include_directories(zombie_rush PRIVATE include src)
+target_link_libraries(zombie_rush PRIVATE
+    PkgConfig::ALLEGRO5
+    PkgConfig::ALLEGRO5_PRIMITIVES
+    PkgConfig::ALLEGRO5_FONT
+)
 if(APPLE)
     target_link_libraries(zombie_rush PRIVATE PkgConfig::ALLEGRO5_MAIN)
 endif()

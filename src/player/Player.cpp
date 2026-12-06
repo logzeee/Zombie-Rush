@@ -14,6 +14,10 @@ Player::Player()
                static_cast<float>(Config::ScreenHeight) * 0.5f},
       health(Combat::MaxHealth) {}
 
+void Player::reset() {
+    *this = Player();
+}
+
 void Player::update(float dt, const InputState& input) {
     float x = 0.0f;
     float y = 0.0f;
