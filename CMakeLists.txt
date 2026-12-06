@@ -10,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ALLEGRO5 REQUIRED IMPORTED_TARGET allegro-5)
 pkg_check_modules(ALLEGRO5_PRIMITIVES REQUIRED IMPORTED_TARGET allegro_primitives-5)
+pkg_check_modules(ALLEGRO5_FONT REQUIRED IMPORTED_TARGET allegro_font-5)
 # macOS renames main() and supplies the real entry point in this addon.
 if(APPLE)
     pkg_check_modules(ALLEGRO5_MAIN REQUIRED IMPORTED_TARGET allegro_main-5)
@@ -35,4 +36,21 @@ target_include_directories(player_test PRIVATE include src)
 target_link_libraries(player_test PRIVATE PkgConfig::ALLEGRO5 PkgConfig::ALLEGRO5_PRIMITIVES)
 if(APPLE)
     target_link_libraries(player_test PRIVATE PkgConfig::ALLEGRO5_MAIN)
+endif()
+
+add_executable(zombie_test
+    tests/zombie_scene.cpp
+    src/zombies/Zombie.cpp
+    src/progression/WaveManager.cpp
+    src/progression/Score.cpp
+)
+
+target_include_directories(zombie_test PRIVATE include src)
+target_link_libraries(zombie_test PRIVATE
+    PkgConfig::ALLEGRO5
+    PkgConfig::ALLEGRO5_PRIMITIVES
+    PkgConfig::ALLEGRO5_FONT
+)
+if(APPLE)
+    target_link_libraries(zombie_test PRIVATE PkgConfig::ALLEGRO5_MAIN)
 endif()
