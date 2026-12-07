@@ -112,7 +112,7 @@ void resetRun(std::vector<Zombie>& zombies, WaveManager& waves, Score& score, Sc
 void startRun(std::vector<Zombie>& zombies, WaveManager& waves, Score& score, SceneState& state) {
     score.reset();
     waves.start();
-    zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave());
+    zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave(), waves.currentWave());
     state = SceneState::Playing;
 }
 
@@ -208,7 +208,7 @@ extern "C" int main(int, char**) {
                     if (waves.allWavesComplete()) {
                         state = SceneState::Victory;
                     } else {
-                        zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave());
+                        zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave(), waves.currentWave());
                     }
                 }
                 if (lose.pressed) {

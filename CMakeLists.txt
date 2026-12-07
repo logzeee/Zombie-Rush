@@ -11,6 +11,8 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(ALLEGRO5 REQUIRED IMPORTED_TARGET allegro-5)
 pkg_check_modules(ALLEGRO5_PRIMITIVES REQUIRED IMPORTED_TARGET allegro_primitives-5)
 pkg_check_modules(ALLEGRO5_FONT REQUIRED IMPORTED_TARGET allegro_font-5)
+pkg_check_modules(ALLEGRO5_IMAGE REQUIRED IMPORTED_TARGET allegro_image-5)
+pkg_check_modules(ALLEGRO5_TTF REQUIRED IMPORTED_TARGET allegro_ttf-5)
 # macOS renames main() and supplies the real entry point in this addon.
 if(APPLE)
     pkg_check_modules(ALLEGRO5_MAIN REQUIRED IMPORTED_TARGET allegro_main-5)
@@ -31,6 +33,8 @@ target_link_libraries(zombie_rush PRIVATE
     PkgConfig::ALLEGRO5
     PkgConfig::ALLEGRO5_PRIMITIVES
     PkgConfig::ALLEGRO5_FONT
+    PkgConfig::ALLEGRO5_IMAGE
+    PkgConfig::ALLEGRO5_TTF
 )
 if(APPLE)
     target_link_libraries(zombie_rush PRIVATE PkgConfig::ALLEGRO5_MAIN)
@@ -63,4 +67,23 @@ target_link_libraries(zombie_test PRIVATE
 )
 if(APPLE)
     target_link_libraries(zombie_test PRIVATE PkgConfig::ALLEGRO5_MAIN)
+endif()
+
+# Keep assets beside the executable so launching from another working directory works.
+add_custom_command(TARGET zombie_rush POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+            "$<TARGET_FILE_DIR:zombie_rush>/assets"
+)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(gameplay_rules_test tests/gameplay_rules.cpp
+        src/player/Player.cpp src/zombies/Zombie.cpp)
+    target_include_directories(gameplay_rules_test PRIVATE include src)
+    target_link_libraries(gameplay_rules_test PRIVATE PkgConfig::ALLEGRO5 PkgConfig::ALLEGRO5_PRIMITIVES)
+    if(APPLE)
+        target_link_libraries(gameplay_rules_test PRIVATE PkgConfig::ALLEGRO5_MAIN)
+    endif()
+    add_test(NAME gameplay_rules COMMAND gameplay_rules_test)
 endif()

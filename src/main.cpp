@@ -1,5 +1,7 @@
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_font.h>
+#include <allegro5/allegro_image.h>
+#include <allegro5/allegro_ttf.h>
 #include <allegro5/allegro_primitives.h>
 
 #include "GameConfig.h"
@@ -9,7 +11,7 @@ extern "C" int main(int, char**) {
     if (!al_init()) {
         return 1;
     }
-    if (!al_init_primitives_addon() || !al_init_font_addon() || !al_install_keyboard() || !al_install_mouse()) {
+    if (!al_init_primitives_addon() || !al_init_font_addon() || !al_init_image_addon() || !al_init_ttf_addon() || !al_install_keyboard() || !al_install_mouse()) {
         return 1;
     }
 

@@ -16,6 +16,9 @@ public:
     void takeDamage(int amount);
     Vector2 getAimDirection() const;
     bool shotFired() const;
+    float getHeatFraction() const;
+    bool isOverheated() const;
+    bool heal(int amount);
 
     void draw() const;
 
@@ -28,4 +31,7 @@ private:
     float fireCooldown = 0.0f;
     float damageCooldown = 0.0f;
     bool firedThisUpdate = false;
+    float heat = 0.0f;
+    float timeSinceShot = 0.0f;
+    bool overheated = false;
 };
