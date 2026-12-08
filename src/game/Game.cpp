@@ -1,4 +1,6 @@
 #include "game/Game.h"
+#include "game/Presentation.h"
+#include "game/PlaytestRules.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -22,11 +24,11 @@
 namespace {
 
 constexpr float FrameTime = 1.0f / static_cast<float>(Config::TargetFPS);
-constexpr float TextScale = 4.0f;
 
 enum class SceneState {
     Menu,
     Playing,
+    WaveIntro,
     Victory,
     GameOver,
 };
@@ -48,24 +50,18 @@ InputState readInput() {
     al_get_mouse_state(&mouse);
 
     InputState input;
-    input.moveUp = al_key_down(&keyboard, ALLEGRO_KEY_W);
-    input.moveDown = al_key_down(&keyboard, ALLEGRO_KEY_S);
-    input.moveLeft = al_key_down(&keyboard, ALLEGRO_KEY_A);
-    input.moveRight = al_key_down(&keyboard, ALLEGRO_KEY_D);
+    input.moveUp = al_key_down(&keyboard, ALLEGRO_KEY_W) ||
+                    al_key_down(&keyboard, ALLEGRO_KEY_UP);
+    input.moveDown = al_key_down(&keyboard, ALLEGRO_KEY_S) ||
+                    al_key_down(&keyboard, ALLEGRO_KEY_DOWN);
+    input.moveLeft = al_key_down(&keyboard, ALLEGRO_KEY_A) ||
+                    al_key_down(&keyboard, ALLEGRO_KEY_LEFT);
+    input.moveRight = al_key_down(&keyboard, ALLEGRO_KEY_D) ||
+                    al_key_down(&keyboard, ALLEGRO_KEY_RIGHT);
     input.fire = (mouse.buttons & 1) != 0;
     input.mouse.x = static_cast<float>(mouse.x);
     input.mouse.y = static_cast<float>(mouse.y);
     return input;
-}
-
-void drawLabel(ALLEGRO_FONT* font, const char* text, float x, float y, ALLEGRO_COLOR color, int align) {
-    ALLEGRO_TRANSFORM transform;
-    al_identity_transform(&transform);
-    al_scale_transform(&transform, TextScale, TextScale);
-    al_use_transform(&transform);
-    al_draw_text(font, color, x / TextScale, y / TextScale, align, text);
-    al_identity_transform(&transform);
-    al_use_transform(&transform);
 }
 
 void startRun(Player& player, std::vector<Bullet>& bullets, std::vector<Zombie>& zombies, WaveManager& waves,
@@ -75,8 +71,8 @@ void startRun(Player& player, std::vector<Bullet>& bullets, std::vector<Zombie>&
     score.reset();
     waves.reset();
     waves.start();
-    zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave());
-    state = SceneState::Playing;
+    zombies.clear();
+    state = SceneState::WaveIntro;
 }
 
 }  // namespace
@@ -89,6 +85,11 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
     Score score;
     SceneState state = SceneState::Menu;
     KeyEdge enter;
+    Presentation::Assets assets;
+    Playtest::Medkit medkit;
+    Playtest::MedkitSchedule drops;
+    Playtest::WavePause pause;
+    float menuTime = 0.0f;
     bool running = true;
     bool redraw = false;
 
@@ -103,11 +104,23 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
             al_get_keyboard_state(&keyboard);
             updateEdge(enter, al_key_down(&keyboard, ALLEGRO_KEY_ENTER));
 
-            if (enter.pressed) {
+            if (state == SceneState::Menu) menuTime += FrameTime;
+            if (enter.pressed && (state == SceneState::Menu || state == SceneState::Victory ||
+                                  state == SceneState::GameOver)) {
                 startRun(player, bullets, zombies, waves, score, state);
+                medkit = {};
+                drops = {};
+                pause.reset();
             }
 
-            if (state == SceneState::Playing) {
+            if (state == SceneState::WaveIntro) {
+                // Only the banner clock advances. No player, heat, bullet or pickup updates.
+                if (pause.update(FrameTime)) {
+                    zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave(),
+                                        waves.currentWave());
+                    state = SceneState::Playing;
+                }
+            } else if (state == SceneState::Playing) {
                 InputState input = readInput();
                 player.update(FrameTime, input);
                 if (player.shotFired()) {
@@ -149,6 +162,8 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                 for (size_t i = 0; i < zombies.size();) {
                     if (zombies[i].isDead()) {
                         score.add(WaveTuning::PointsPerKill);
+                        drops.onKill(waves.currentWave(), waves.zombieCountForCurrentWave(),
+                                     zombies[i].getPosition(), medkit);
                         zombies.erase(zombies.begin() + static_cast<std::ptrdiff_t>(i));
                     } else {
                         ++i;
@@ -162,6 +177,9 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                     }
                 }
 
+                // A kit never revives a dead player or gets consumed at full health.
+                medkit.tryCollect(player);
+
                 if (player.getHealth() <= 0) {
                     bullets.clear();
                     zombies.clear();
@@ -171,7 +189,10 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                     if (waves.allWavesComplete()) {
                         state = SceneState::Victory;
                     } else {
-                        zombies = spawnWave(waves.zombieCountForCurrentWave(), waves.speedForCurrentWave());
+                        bullets.clear();
+                        drops = {};
+                        pause.reset();
+                        state = SceneState::WaveIntro;
                     }
                 }
             }
@@ -179,44 +200,48 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
         }
 
         if (redraw && al_is_event_queue_empty(queue)) {
-            al_clear_to_color(al_map_rgb(24, 28, 32));
-            ALLEGRO_COLOR text = al_map_rgb(230, 230, 220);
-            float centerX = static_cast<float>(Config::ScreenWidth) * 0.5f;
-
+            const ALLEGRO_COLOR text = al_map_rgb(231, 236, 219);
+            ALLEGRO_FONT* arcade = assets.arcade ? assets.arcade : font;
             if (state == SceneState::Menu) {
-                drawLabel(font, "Zombie Rush", centerX, 200.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, "WASD to move", centerX, 270.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, "Mouse aims, click shoots", centerX, 322.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, "Enter to start", centerX, 390.0f, text, ALLEGRO_ALIGN_CENTRE);
-            } else if (state == SceneState::Playing) {
-                al_draw_rectangle(1.0f, 1.0f, static_cast<float>(Config::ScreenWidth) - 1.0f,
-                                  static_cast<float>(Config::ScreenHeight) - 1.0f, al_map_rgb(70, 78, 88), 2.0f);
-                for (const Zombie& zombie : zombies) {
-                    zombie.draw();
-                }
-                for (const Bullet& bullet : bullets) {
-                    bullet.draw();
-                }
+                Presentation::menu(assets, font, menuTime);
+            } else {
+                Presentation::pavement();
+                medkit.draw();
+                for (const Zombie& zombie : zombies) zombie.draw();
+                for (const Bullet& bullet : bullets) bullet.draw();
+                // A HUD backdrop keeps pavement details out of the small labels.
+                al_draw_filled_rounded_rectangle(8, 7, 224, 86, 6, 6,
+                                                 Presentation::tint(0.06f, 0.08f, 0.08f, 0.88f));
                 player.draw();
-
+                Presentation::label(font, "HEALTH", 16, 13, 13, text);
+                Presentation::label(font, player.isOverheated() ? "OVERHEATED" : "HEAT", 16, 50, 12,
+                    player.isOverheated() ? al_map_rgb(255, 126, 94) : text);
                 char waveLine[64];
                 char scoreLine[64];
-                std::snprintf(waveLine, sizeof(waveLine), "Wave %d/%d", waves.currentWave(), Config::WaveCount);
-                std::snprintf(scoreLine, sizeof(scoreLine), "Score %d", score.total());
-                drawLabel(font, waveLine, 240.0f, 16.0f, text, ALLEGRO_ALIGN_LEFT);
-                drawLabel(font, scoreLine, 240.0f, 56.0f, text, ALLEGRO_ALIGN_LEFT);
-            } else if (state == SceneState::Victory) {
-                char scoreLine[64];
-                std::snprintf(scoreLine, sizeof(scoreLine), "Score %d", score.total());
-                drawLabel(font, "Victory", centerX, 280.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, scoreLine, centerX, 340.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, "Enter to restart", centerX, 400.0f, text, ALLEGRO_ALIGN_CENTRE);
-            } else {
-                char scoreLine[64];
-                std::snprintf(scoreLine, sizeof(scoreLine), "Score %d", score.total());
-                drawLabel(font, "Game Over", centerX, 280.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, scoreLine, centerX, 340.0f, text, ALLEGRO_ALIGN_CENTRE);
-                drawLabel(font, "Enter to restart", centerX, 400.0f, text, ALLEGRO_ALIGN_CENTRE);
+                std::snprintf(waveLine, sizeof(waveLine), "WAVE %d / %d", waves.currentWave(), Config::WaveCount);
+                std::snprintf(scoreLine, sizeof(scoreLine), "SCORE %d", score.total());
+                Presentation::label(arcade, waveLine, 500, 17, 24, text, ALLEGRO_ALIGN_CENTRE);
+                Presentation::label(arcade, scoreLine, 980, 17, 24, text, ALLEGRO_ALIGN_RIGHT);
+
+                if (state == SceneState::WaveIntro) {
+                    const float alpha = pause.opacity();
+                    al_draw_filled_rectangle(0, 0, Config::ScreenWidth, Config::ScreenHeight,
+                        Presentation::tint(0, 0, 0, 0.50f * alpha));
+                    char banner[32];
+                    std::snprintf(banner, sizeof(banner), "WAVE %d", waves.currentWave());
+                    Presentation::headline(arcade, banner, 500, 275, 100, alpha);
+                    const char* hint = waves.currentWave() == 3 ? "WALKERS INCOMING" :
+                                       (waves.currentWave() == 4 ? "BRUTES INCOMING" : "GET READY");
+                    Presentation::label(arcade, hint, 500, 392, 22,
+                        Presentation::tint(0.90f, 0.94f, 0.83f, alpha), ALLEGRO_ALIGN_CENTRE);
+                } else if (state == SceneState::Victory || state == SceneState::GameOver) {
+                    al_draw_filled_rectangle(0, 0, Config::ScreenWidth, Config::ScreenHeight,
+                        Presentation::tint(0, 0, 0, 0.65f));
+                    Presentation::headline(arcade, state == SceneState::Victory ? "VICTORY" : "GAME OVER",
+                                           500, 240, 82);
+                    Presentation::label(arcade, scoreLine, 500, 345, 28, text, ALLEGRO_ALIGN_CENTRE);
+                    Presentation::label(arcade, "ENTER TO RESTART", 500, 414, 24, text, ALLEGRO_ALIGN_CENTRE);
+                }
             }
             al_flip_display();
             redraw = false;

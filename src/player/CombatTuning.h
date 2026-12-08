@@ -10,5 +10,9 @@ namespace Combat {
     constexpr int BulletDamage = 10;
     constexpr float FireCooldown = 0.25f;
     constexpr float BulletLifetime = 1.5f;
+    constexpr float MaxHeat = 100.0f;
+    constexpr float HeatPerShot = 12.5f;
+    constexpr float CoolingDelay = 0.5f;
+    constexpr float CoolingPerSecond = 50.0f;
     constexpr float AimLength = 36.0f;
 }
