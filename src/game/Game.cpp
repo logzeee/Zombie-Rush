@@ -1,4 +1,5 @@
 #include "game/Game.h"
+#include "game/Audio.h"
 #include "game/Presentation.h"
 #include "game/PlaytestRules.h"
 
@@ -85,6 +86,8 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
     Score score;
     SceneState state = SceneState::Menu;
     KeyEdge enter;
+    KeyEdge mute;
+    GameAudio audio;
     Presentation::Assets assets;
     Playtest::Medkit medkit;
     Playtest::MedkitSchedule drops;
@@ -103,11 +106,15 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
             ALLEGRO_KEYBOARD_STATE keyboard;
             al_get_keyboard_state(&keyboard);
             updateEdge(enter, al_key_down(&keyboard, ALLEGRO_KEY_ENTER));
+            updateEdge(mute, al_key_down(&keyboard, ALLEGRO_KEY_M));
+            if (mute.pressed) audio.toggleMute();
 
             if (state == SceneState::Menu) menuTime += FrameTime;
             if (enter.pressed && (state == SceneState::Menu || state == SceneState::Victory ||
                                   state == SceneState::GameOver)) {
                 startRun(player, bullets, zombies, waves, score, state);
+                audio.resetAmbience();
+                audio.startWave();
                 medkit = {};
                 drops = {};
                 pause.reset();
@@ -121,9 +128,11 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                     state = SceneState::Playing;
                 }
             } else if (state == SceneState::Playing) {
+                audio.update(FrameTime, zombies, player.getPosition());
                 InputState input = readInput();
                 player.update(FrameTime, input);
                 if (player.shotFired()) {
+                    audio.shoot();
                     Vector2 aim = player.getAimDirection();
                     Vector2 origin = player.getPosition();
                     origin.x += aim.x * (player.getRadius() + Combat::BulletRadius);
@@ -149,6 +158,7 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                         if (circlesOverlap(bullet.getPosition(), bullet.getRadius(), zombie.getPosition(),
                                            zombie.getRadius())) {
                             zombie.takeDamage(bullet.getDamage());
+                            audio.zombieHit();
                             bullet.deactivate();
                             break;
                         }
@@ -192,6 +202,7 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                         bullets.clear();
                         drops = {};
                         pause.reset();
+                        audio.startWave();
                         state = SceneState::WaveIntro;
                     }
                 }
@@ -243,6 +254,10 @@ void Game::run(ALLEGRO_EVENT_QUEUE* queue, ALLEGRO_FONT* font) {
                     Presentation::label(arcade, "ENTER TO RESTART", 500, 414, 24, text, ALLEGRO_ALIGN_CENTRE);
                 }
             }
+            al_draw_filled_rounded_rectangle(820, 675, 995, 697, 3, 3,
+                Presentation::tint(0.03f, 0.05f, 0.04f, 0.8f));
+            Presentation::label(font, audio.isMuted() ? "M: UNMUTE" : "M: MUTE AUDIO",
+                                986, 680, 12, text, ALLEGRO_ALIGN_RIGHT);
             al_flip_display();
             redraw = false;
         }

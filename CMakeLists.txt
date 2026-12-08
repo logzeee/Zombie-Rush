@@ -13,6 +13,8 @@ pkg_check_modules(ALLEGRO5_PRIMITIVES REQUIRED IMPORTED_TARGET allegro_primitive
 pkg_check_modules(ALLEGRO5_FONT REQUIRED IMPORTED_TARGET allegro_font-5)
 pkg_check_modules(ALLEGRO5_IMAGE REQUIRED IMPORTED_TARGET allegro_image-5)
 pkg_check_modules(ALLEGRO5_TTF REQUIRED IMPORTED_TARGET allegro_ttf-5)
+pkg_check_modules(ALLEGRO5_AUDIO REQUIRED IMPORTED_TARGET allegro_audio-5)
+pkg_check_modules(ALLEGRO5_ACODEC REQUIRED IMPORTED_TARGET allegro_acodec-5)
 # macOS renames main() and supplies the real entry point in this addon.
 if(APPLE)
     pkg_check_modules(ALLEGRO5_MAIN REQUIRED IMPORTED_TARGET allegro_main-5)
@@ -35,6 +37,8 @@ target_link_libraries(zombie_rush PRIVATE
     PkgConfig::ALLEGRO5_FONT
     PkgConfig::ALLEGRO5_IMAGE
     PkgConfig::ALLEGRO5_TTF
+    PkgConfig::ALLEGRO5_AUDIO
+    PkgConfig::ALLEGRO5_ACODEC
 )
 if(APPLE)
     target_link_libraries(zombie_rush PRIVATE PkgConfig::ALLEGRO5_MAIN)
